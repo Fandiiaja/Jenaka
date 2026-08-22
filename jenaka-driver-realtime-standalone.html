@@ -1,0 +1,530 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#0f172a">
+<title>JENAKA Driver • Realtime Standalone</title>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+<style>
+*{box-sizing:border-box}
+:root{
+ --ink:#0f172a;--muted:#64748b;--line:#e2e8f0;--soft:#f8fafc;--card:#fff;
+ --green:#16a34a;--green2:#22c55e;--red:#ef4444;--amber:#f59e0b;--blue:#0ea5e9;
+}
+body{margin:0;background:#e9eef5;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink)}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+.app{width:min(500px,100%);min-height:100vh;margin:auto;background:var(--soft);padding-bottom:78px;position:relative;overflow-x:hidden}
+.page{display:none}.page.on{display:block}
+.header{background:linear-gradient(135deg,#0f172a,#1e293b);color:#fff;padding:18px 16px 24px;border-radius:0 0 28px 28px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.brand{font-size:24px;font-weight:950}.sub{font-size:12px;color:#cbd5e1;margin-top:2px}
+.avatar{width:44px;height:44px;border-radius:50%;background:#fff;color:#111827;display:grid;place-items:center;font-size:21px}
+.onlineCard{margin-top:16px;background:#fff;color:var(--ink);padding:14px;border-radius:20px;display:flex;justify-content:space-between;align-items:center;box-shadow:0 10px 28px #0002}
+.statusLeft{display:flex;gap:10px;align-items:center}.statusDot{width:12px;height:12px;border-radius:50%;background:#94a3b8}.statusDot.on{background:var(--green2);box-shadow:0 0 0 6px #22c55e22}
+.switch{width:58px;height:32px;border-radius:999px;background:#cbd5e1;padding:4px;transition:.2s}.switch span{display:block;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 2px 7px #0002}.switch.on{background:var(--green)}.switch.on span{transform:translateX(26px)}
+.section{padding:15px 16px 0}.section h2{font-size:18px;margin:5px 0 11px}.muted{color:var(--muted);font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.stat{background:#fff;border:1px solid var(--line);border-radius:18px;padding:12px;text-align:center}.stat b{display:block;font-size:17px}.stat small{font-size:10px;color:var(--muted)}
+.card{background:#fff;border:1px solid var(--line);border-radius:22px;padding:15px;box-shadow:0 5px 20px #0f172a08}
+.mapWrap{margin:15px 16px 0;height:320px;border-radius:24px;overflow:hidden;border:1px solid var(--line);position:relative;background:#dbeafe}
+#map{position:absolute;inset:0}.mapBadge{position:absolute;left:10px;top:10px;z-index:500;background:#fff;padding:8px 10px;border-radius:999px;font-size:11px;font-weight:900;box-shadow:0 5px 16px #0002}.recenter{position:absolute;right:10px;bottom:10px;z-index:500;width:44px;height:44px;border:0;border-radius:50%;background:#fff;font-size:19px;box-shadow:0 5px 16px #0002}
+.orderEmpty{text-align:center;padding:24px 14px}.orderEmpty .ico{font-size:42px}.badge{display:inline-flex;padding:7px 9px;border-radius:999px;font-size:10px;font-weight:900;background:#dcfce7;color:#166534}
+.orderTop{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.route{margin-top:13px}.routeRow{display:flex;gap:10px;padding:8px 0}.routeDot{width:13px;height:13px;border:4px solid var(--green2);border-radius:50%;margin-top:3px;flex:none}.routeDot.dest{border-color:var(--red)}.routeLine{width:2px;height:18px;background:#cbd5e1;margin-left:5px}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:14px}.btn{border:0;border-radius:15px;padding:13px 14px;font-weight:900}.accept{background:var(--green);color:#fff}.reject{background:#fee2e2;color:#991b1b}.primary{width:100%;background:var(--ink);color:#fff;margin-top:10px}.secondary{width:100%;background:#eef2f7;color:var(--ink);margin-top:9px}.danger{width:100%;background:#fee2e2;color:#991b1b;margin-top:9px}
+.timeline{margin-top:12px}.step{display:flex;gap:10px;align-items:center;padding:8px 0;opacity:.35}.step.on{opacity:1;font-weight:900}.circle{width:25px;height:25px;border-radius:50%;display:grid;place-items:center;background:#e2e8f0;font-size:11px}.step.on .circle{background:#0f172a;color:#fff}
+.list .item{background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:10px}
+.nav{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:min(500px,100%);height:70px;background:#fff;border-top:1px solid var(--line);display:flex;z-index:2000}.nav button{flex:1;border:0;background:none;color:#94a3b8;font-size:11px}.nav button strong{display:block;font-size:20px}.nav button.on{color:var(--ink);font-weight:900}
+.incoming{display:none;position:fixed;inset:0;background:#0008;z-index:3000;align-items:flex-end;justify-content:center}.incoming.show{display:flex}.incomingBox{width:min(500px,100%);background:#fff;border-radius:28px 28px 0 0;padding:18px}.incomingHead{display:flex;justify-content:space-between;align-items:center}.countdown{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:#0f172a;color:#fff;font-weight:950;font-size:19px}.orderMeta{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.mini{background:#f1f5f9;border-radius:999px;padding:7px 9px;font-size:10px;font-weight:800}
+.toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);background:#0f172a;color:#fff;padding:11px 15px;border-radius:999px;font-size:12px;display:none;z-index:4000;white-space:nowrap}
+.row{display:flex;justify-content:space-between;gap:12px;align-items:center}.field{margin-top:10px}.field label{display:block;font-size:11px;color:var(--muted);margin-bottom:5px}.field input,.field select{width:100%;border:1px solid var(--line);border-radius:13px;padding:11px;background:#fff}
+.kpi{font-size:30px;font-weight:950}.pill{padding:7px 10px;border-radius:999px;background:#eef2f7;font-size:11px;font-weight:900}
+.routeinfo{margin-top:10px;padding:10px;border-radius:14px;background:#f8fafc;border:1px solid var(--line);font-size:11px}
+.quick{display:flex;gap:8px;overflow:auto;padding-bottom:4px}.quick button{white-space:nowrap;border:1px solid var(--line);background:#fff;border-radius:999px;padding:9px 11px;font-size:11px}
+.leaflet-control-attribution{font-size:8px!important}
+
+/* ===== JENAKA CHARCOAL IDENTITY PREVIEW ===== */
+:root{
+ --ink:#242628;
+ --muted:#74777b;
+ --line:#e7e7e5;
+ --soft:#f4f3ef;
+ --card:#fbfaf7;
+ --charcoal:#242628;
+ --charcoal2:#313438;
+ --paper:#fbfaf7;
+ --green:#28a96b;
+ --green2:#31bf7b;
+ --red:#d94b4b;
+}
+body{background:#d9d9d5;color:var(--charcoal)}
+.app{background:var(--soft)}
+.header{
+ background:linear-gradient(145deg,#1e2022,#292c2f 65%,#34373a);
+ border-radius:0 0 34px 34px;
+ padding-top:20px;
+}
+.brand{letter-spacing:-.8px;font-size:26px}
+.sub{color:#b9bbbd;letter-spacing:.4px}
+.avatar{background:#f6f5f1;color:#242628;border:1px solid #ffffff25}
+.onlineCard{background:#f9f8f4;border:1px solid #ffffff20;box-shadow:0 18px 38px #0003}
+.switch.on{background:#242628}
+.statusDot.on{background:#31bf7b;box-shadow:0 0 0 6px #31bf7b20}
+.stat,.card,.list .item{background:#fbfaf7;border-color:#e2e1dc;box-shadow:0 5px 18px #24262808}
+.stat{border-radius:20px}
+.mapWrap{border:4px solid #fbfaf7;box-shadow:0 10px 28px #24262815;border-radius:28px}
+.mapBadge{background:#242628;color:#fff;border:0;padding:9px 12px}
+.recenter{background:#242628;color:#fff}
+.badge{background:#242628;color:#fff;letter-spacing:.3px}
+.btn.primary,.accept{background:#242628;color:#fff}
+.btn.primary:active,.accept:active{background:#383b3e}
+.secondary{background:#e9e8e3}
+.pill{background:#e7e6e1;color:#242628}
+.step.on .circle{background:#242628}
+.routeDot{border-color:#242628}.routeDot.dest{border-color:#73767a}
+.routeLine{background:#bbbcb9}
+.incoming{background:#161718b8;backdrop-filter:blur(4px)}
+.incomingBox{background:#f6f5f1;border-radius:34px 34px 0 0;padding-top:21px}
+.countdown{background:#242628}
+.mini{background:#e8e7e2;color:#343638}
+.nav{background:#f9f8f4;border-top-color:#dfded9;box-shadow:0 -8px 28px #2426280b}
+.nav button{color:#a1a19e}.nav button.on{color:#242628}
+.toast{background:#242628}
+.field input,.field select{background:#fdfcf9;border-color:#deddd8}
+.routeinfo{background:#efeee9;border-color:#e0dfda}
+.quick button{background:#fbfaf7;border-color:#deddd8}
+.section h2{letter-spacing:-.35px}
+
+
+/* ===== JENAKA DRIVER — FINAL LAYOUT ===== */
+#home .header{padding-bottom:16px;border-radius:0;background:#242628}
+#home .onlineCard{margin-top:14px;border-radius:18px}
+.heroMap{position:relative;margin:12px 12px 0;height:430px;border-radius:30px;overflow:hidden;background:#dfe3df;box-shadow:0 16px 35px #24262818}
+.heroMap #map{position:absolute;inset:0}
+.heroMap .mapBadge{top:14px;left:14px}
+.heroMap .recenter{right:14px;bottom:92px}
+.floatStats{position:absolute;z-index:600;left:12px;right:12px;bottom:12px;background:#f9f8f4ee;backdrop-filter:blur(14px);border:1px solid #ffffff88;border-radius:22px;padding:12px;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;box-shadow:0 12px 30px #24262820}
+.floatStats .fs{text-align:center;border-right:1px solid #deddd8}.floatStats .fs:last-child{border-right:0}.floatStats b{display:block;font-size:15px}.floatStats small{font-size:9px;color:#74777b}
+.homeOrder{padding:14px 12px 0}.homeOrder h2{font-size:15px;margin:0 0 8px 4px;color:#686a6c}
+#orderBox{border-radius:24px}
+.driverIdentity{display:flex;align-items:center;gap:9px}.brandGem{width:13px;height:13px;background:#f6f5f1;border-radius:3px;transform:rotate(45deg)}
+.headerMini{display:flex;align-items:center;justify-content:space-between}
+.availability{font-size:10px;color:#bfc1c2;margin-top:3px}
+#home>.section:last-of-type{padding:12px}
+#home>.section:last-of-type h2{font-size:15px;color:#686a6c;margin-left:4px}
+#home>.section:last-of-type .card{border-radius:22px}
+.nav{height:72px;border-radius:24px 24px 0 0}
+.nav button strong{font-size:19px;margin-bottom:2px}
+
+</style>
+</head>
+<body>
+<div class="app">
+
+<section class="page on" id="home">
+  <div class="header">
+    <div class="headerMini">
+      <div>
+        <div class="driverIdentity"><span class="brandGem"></span><div class="brand">JENAKA <span style="font-weight:500">Driver</span></div></div>
+        <div class="availability">Kelola perjalananmu dari satu tempat.</div>
+      </div>
+      <div class="avatar">🧑‍✈️</div>
+    </div>
+    <div class="onlineCard">
+      <div class="statusLeft">
+        <span class="statusDot" id="statusDot"></span>
+        <div><b id="statusText">Kamu offline</b><div class="muted" id="statusSub">Aktifkan untuk menerima order.</div></div>
+      </div>
+      <div class="switch" id="onlineSwitch" onclick="toggleOnline()"><span></span></div>
+    </div>
+  </div>
+
+  <div class="heroMap">
+    <div id="map"></div>
+    <div class="mapBadge" id="mapBadge">🗺️ Memuat map...</div><div class="mapBadge" id="backendMapBadge" style="top:52px;background:#fbfaf7;color:#242628">📡 Backend...</div>
+    <button class="recenter" onclick="recenterMap()">⌖</button>
+    <div class="floatStats">
+      <div class="fs"><b id="todayTrip">0</b><small>TRIP</small></div>
+      <div class="fs"><b id="todayEarn">Rp0</b><small>PENDAPATAN</small></div>
+      <div class="fs"><b>⭐ 4.9</b><small>RATING</small></div>
+    </div>
+  </div>
+
+  <div class="homeOrder">
+    <h2>PERJALANAN</h2>
+    <div class="card" id="orderBox">
+      <div class="orderEmpty"><div class="ico">◈</div><b>Belum ada perjalanan</b><div class="muted" style="margin-top:6px">Aktifkan status online untuk mulai menerima order.</div></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>LOKASI DRIVER</h2>
+    <div class="card row">
+      <div><b id="gpsTitle">GPS belum aktif</b><div class="muted" id="gpsCoords">Lokasi belum dibaca.</div></div>
+      <button class="btn" onclick="readGPS()">Cek</button>
+    </div>
+  </div>
+</section>
+
+<section class="page" id="activity">
+  <div class="section"><h2>Aktivitas</h2><div class="list" id="activityList"></div></div>
+</section>
+
+<section class="page" id="wallet">
+  <div class="section">
+    <h2>Dompet Driver</h2>
+    <div class="card">
+      <div class="muted">Pendapatan hari ini</div>
+      <div class="kpi" id="walletEarn">Rp0</div>
+      <div class="row" style="margin-top:10px"><span class="pill">Tunai</span><span class="muted">Prototype payout driver</span></div>
+    </div>
+  </div>
+  <div class="section">
+    <h2>Ringkasan</h2>
+    <div class="grid">
+      <div class="stat"><b id="walletTrips">0</b><small>Trip</small></div>
+      <div class="stat"><b id="avgFare">Rp0</b><small>Rata-rata</small></div>
+      <div class="stat"><b id="cancelCount">0</b><small>Dibatalkan</small></div>
+    </div>
+  </div>
+</section>
+
+<section class="page" id="profile">
+  <div class="section">
+    <h2>Profil Driver</h2>
+    <div class="card">
+      <div class="field"><label>Nama</label><input id="profileName" value="Budi Santoso"></div>
+      <div class="field"><label>Kendaraan</label><input id="profileVehicle" value="Honda Beat"></div>
+      <div class="field"><label>Plat nomor</label><input id="profilePlate" value="B 1234 OJL"></div>
+      <button class="btn primary" onclick="saveProfile()">Simpan profil</button>
+    </div>
+  </div>
+  <div class="section">
+    <h2>Pengaturan</h2>
+    <div class="list">
+      <div class="item row"><div><b>GPS saat online</b><div class="muted">Tracking aktif otomatis.</div></div><span class="pill">ON</span></div>
+      <div class="item row"><div><b>Order persistence</b><div class="muted">Order tetap ada setelah refresh.</div></div><span class="pill">ON</span></div>
+      <div class="item row"><div><b>Backend realtime</b><div class="muted" id="backendStatusText">Menghubungkan...</div></div><span class="pill" id="backendStatusPill">...</span></div>
+    </div>
+  </div>
+</section>
+
+<nav class="nav">
+  <button class="on" onclick="go('home',this)"><strong>⌂</strong>Beranda</button>
+  <button onclick="go('activity',this)"><strong>◷</strong>Aktivitas</button>
+  <button onclick="go('wallet',this)"><strong>💰</strong>Dompet</button>
+  <button onclick="go('profile',this)"><strong>☺</strong>Profil</button>
+</nav>
+
+<div class="incoming" id="incoming">
+  <div class="incomingBox">
+    <div class="incomingHead">
+      <div><span class="badge">🔔 ORDER MASUK</span><h2 style="margin:8px 0 2px">Ada order baru</h2><div class="muted" id="incomingId">—</div></div>
+      <div class="countdown" id="countdown">20</div>
+    </div>
+    <div class="route">
+      <div class="routeRow"><span class="routeDot"></span><div><b>Pickup</b><div class="muted" id="incomingPickup">—</div></div></div>
+      <div class="routeLine"></div>
+      <div class="routeRow"><span class="routeDot dest"></span><div><b>Tujuan</b><div class="muted" id="incomingDest">—</div></div></div>
+    </div>
+    <div class="orderMeta">
+      <span class="mini" id="incomingDistance">📏 — km</span>
+      <span class="mini" id="incomingEta">⏱️ — min</span>
+      <span class="mini" id="incomingFare">💰 Rp0</span>
+    </div>
+    <div class="actions">
+      <button class="btn reject" onclick="rejectOrder()">Tolak</button>
+      <button class="btn accept" onclick="acceptOrder()">Terima</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const STORE='ojol-driver-final-v1';
+let saved={}; try{saved=JSON.parse(localStorage.getItem(STORE)||'{}')}catch(e){}
+let isOnline=!!saved.isOnline;
+let order=saved.order||null;
+let tripStep=saved.tripStep||0;
+let tripCount=saved.tripCount||0;
+let earnings=saved.earnings||0;
+let cancelCounter=saved.cancelCounter||0;
+let history=saved.history||[];
+let profile=saved.profile||{name:'Budi Santoso',vehicle:'Honda Beat',plate:'B 1234 OJL'};
+let driverCoord=saved.driverCoord||null;
+let watchId=null,incomingTimer=null,countdownTimer=null,secondsLeft=20;
+let map=null,driverMarker=null,pickupMarker=null,destMarker=null,routeLine=null;
+
+Object.defineProperties(window,{
+  jenakaIsOnline:{get:()=>isOnline},
+  jenakaProfile:{get:()=>profile}
+});
+
+
+function $(id){return document.getElementById(id)}
+function money(n){return 'Rp'+Number(n||0).toLocaleString('id-ID')}
+function saveState(){
+ localStorage.setItem(STORE,JSON.stringify({isOnline,order,tripStep,tripCount,earnings,cancelCounter,history,profile,driverCoord}));
+}
+function toastMsg(t){const x=$('toast');x.textContent=t;x.style.display='block';clearTimeout(window.__tt);window.__tt=setTimeout(()=>x.style.display='none',1800)}
+function go(id,btn){document.querySelectorAll('.page').forEach(x=>x.classList.remove('on'));$(id).classList.add('on');document.querySelectorAll('.nav button').forEach(x=>x.classList.remove('on'));btn?.classList.add('on');if(id==='activity')renderHistory();if(id==='wallet')renderStats()}
+function initMap(){
+ if(!window.L){$('mapBadge').textContent='⚠️ Library map gagal';return}
+ map=L.map('map',{zoomControl:false}).setView(driverCoord?[driverCoord[1],driverCoord[0]]:[-6.2088,106.8456],14);
+ L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(map);
+ L.control.zoom({position:'topright'}).addTo(map);
+ $('mapBadge').textContent='🗺️ OpenStreetMap siap';
+ if(driverCoord)updateDriverMarker(driverCoord);
+ renderOrderMarkers();
+}
+function updateDriverMarker(c){
+ if(!map)return;
+ const ll=[c[1],c[0]];
+ if(!driverMarker){
+   const icon=L.divIcon({html:'<div style="font-size:30px;filter:drop-shadow(0 3px 3px #0005)">🛵</div>',className:'',iconSize:[34,34],iconAnchor:[17,17]});
+   driverMarker=L.marker(ll,{icon}).addTo(map).bindPopup('Posisi driver');
+ }else driverMarker.setLatLng(ll);
+}
+function recenterMap(){if(map&&driverCoord)map.flyTo([driverCoord[1],driverCoord[0]],16,{duration:.6});else readGPS()}
+function readGPS(){
+ if(!navigator.geolocation){toastMsg('GPS tidak didukung browser');return}
+ $('gpsTitle').textContent='Membaca GPS...';
+ navigator.geolocation.getCurrentPosition(p=>{
+   const {latitude,longitude,accuracy}=p.coords;
+   driverCoord=[longitude,latitude];updateDriverMarker(driverCoord);recenterMap();saveState();
+   $('gpsTitle').textContent='GPS aktif ✓';$('gpsCoords').textContent=latitude.toFixed(6)+', '+longitude.toFixed(6)+' • ±'+Math.round(accuracy)+' m';
+   $('mapBadge').textContent='🟢 GPS • ±'+Math.round(accuracy)+' m';
+ },()=>{$('gpsTitle').textContent='GPS gagal';$('gpsCoords').textContent='Izinkan akses lokasi.'},{enableHighAccuracy:true,timeout:10000,maximumAge:0});
+}
+function startGPSWatch(){
+ if(!navigator.geolocation||watchId!==null)return;
+ watchId=navigator.geolocation.watchPosition(p=>{
+   const {latitude,longitude,accuracy}=p.coords;
+   driverCoord=[longitude,latitude];updateDriverMarker(driverCoord);saveState();
+   $('gpsTitle').textContent='GPS live aktif 🟢';$('gpsCoords').textContent=latitude.toFixed(6)+', '+longitude.toFixed(6)+' • ±'+Math.round(accuracy)+' m';
+   $('mapBadge').textContent='🟢 GPS live • ±'+Math.round(accuracy)+' m';
+   if(window.JenakaRealtime){
+     window.JenakaRealtime.publishLocation({
+       lat:latitude,lng:longitude,accuracy,
+       heading:Number.isFinite(p.coords.heading)?p.coords.heading:null,
+       speed:Number.isFinite(p.coords.speed)?p.coords.speed:null,
+       orderId:order?.id||null,
+       status:order?.status||null
+     }).catch(console.error);
+   }
+ },()=>{$('gpsTitle').textContent='GPS belum diizinkan';$('gpsCoords').textContent='Aktifkan izin lokasi.'},{enableHighAccuracy:true,maximumAge:1500,timeout:10000});
+}
+function stopGPSWatch(){if(watchId!==null&&navigator.geolocation){navigator.geolocation.clearWatch(watchId);watchId=null}}
+function toggleOnline(){
+ isOnline=!isOnline;saveState();renderOnline();
+ if(window.JenakaRealtime){
+   window.JenakaRealtime.setOnline(isOnline).catch(err=>{console.error(err);toastMsg('Backend gagal update')});
+ }
+ if(isOnline){startGPSWatch();toastMsg('Driver online 🟢');if(!order)incomingTimer=setTimeout(mockIncomingOrder,1600)}
+ else{stopGPSWatch();closeIncoming();toastMsg('Driver offline')}
+}
+function renderOnline(){
+ $('onlineSwitch').classList.toggle('on',isOnline);$('statusDot').classList.toggle('on',isOnline);
+ $('statusText').textContent=isOnline?'Kamu sedang online':'Kamu sedang offline';
+ $('statusSub').textContent=isOnline?'Siap menerima order di sekitar kamu.':'Aktifkan untuk menerima order.';
+}
+function mockIncomingOrder(){
+ if(!isOnline||order)return;
+ const b=driverCoord||[106.8456,-6.2088];
+ order={id:'OJL-'+Math.floor(100000+Math.random()*900000),pickup:'PGC Cililitan, Jakarta Timur',dest:'Kalibata City, Jakarta Selatan',pickupCoord:[b[0]+.006,b[1]+.003],destCoord:[b[0]-.018,b[1]-.026],fare:18500,status:'incoming',distanceKm:6.2,etaMin:18,createdAt:Date.now()};
+ tripStep=0;saveState();showIncoming();renderOrderMarkers();drawRoute();
+}
+function showIncoming(){
+ if(!order)return;
+ $('incomingId').textContent=order.id;$('incomingPickup').textContent=order.pickup;$('incomingDest').textContent=order.dest;
+ $('incomingDistance').textContent='📏 '+order.distanceKm.toFixed(1)+' km';$('incomingEta').textContent='⏱️ '+order.etaMin+' min';$('incomingFare').textContent='💰 '+money(order.fare);
+ $('incoming').classList.add('show');secondsLeft=20;$('countdown').textContent=secondsLeft;clearInterval(countdownTimer);
+ countdownTimer=setInterval(()=>{secondsLeft--;$('countdown').textContent=secondsLeft;if(secondsLeft<=0){clearInterval(countdownTimer);rejectOrder(true)}},1000);
+}
+function closeIncoming(){$('incoming').classList.remove('show');clearInterval(countdownTimer)}
+function rejectOrder(timeout=false){
+ closeIncoming();cancelCounter++;toastMsg(timeout?'Order terlewat':'Order ditolak');clearOrder();saveState();renderStats();if(isOnline)setTimeout(mockIncomingOrder,2200)
+}
+function acceptOrder(){
+ if(!order)return;closeIncoming();order.status='to_pickup';tripStep=1;saveState();renderActiveOrder();renderOrderMarkers();drawRoute();toastMsg('Order diterima 🛵')
+}
+function renderActiveOrder(){
+ if(!order){$('orderBox').innerHTML='<div class="orderEmpty"><div class="ico">◈</div><b>Belum ada perjalanan</b><div class="muted" style="margin-top:6px">Aktifkan status online untuk mulai menerima order.</div></div>';return}
+ $('orderBox').innerHTML=`
+ <div class="orderTop"><div><span class="badge">${order.status==='incoming'?'ORDER MENUNGGU':'ORDER AKTIF'}</span><h3 style="margin:8px 0 2px">${order.id}</h3><div class="muted">${profile.vehicle} • ${order.distanceKm.toFixed(1)} km</div></div><b>${money(order.fare)}</b></div>
+ <div class="route">
+  <div class="routeRow"><span class="routeDot"></span><div><b>Pickup</b><div class="muted">${order.pickup}</div></div></div>
+  <div class="routeLine"></div>
+  <div class="routeRow"><span class="routeDot dest"></span><div><b>Tujuan</b><div class="muted">${order.dest}</div></div></div>
+ </div>
+ <div class="timeline">
+  <div class="step ${tripStep>=1?'on':''}" id="st1"><span class="circle">1</span>Menuju pickup</div>
+  <div class="step ${tripStep>=2?'on':''}" id="st2"><span class="circle">2</span>Sudah tiba</div>
+  <div class="step ${tripStep>=3?'on':''}" id="st3"><span class="circle">3</span>Perjalanan dimulai</div>
+  <div class="step ${tripStep>=4?'on':''}" id="st4"><span class="circle">4</span>Selesai</div>
+ </div>
+ <div class="routeinfo" id="routeInfo">${order.status==='to_pickup'?'Navigasi menuju pickup aktif.':order.status==='arrived'?'Menunggu penumpang.':order.status==='on_trip'?'Perjalanan menuju tujuan aktif.':'Order aktif.'}</div>
+ <button class="btn primary" id="tripBtn" onclick="nextTripStep()">${tripStep===1?'Saya sudah tiba':tripStep===2?'Mulai perjalanan':tripStep===3?'Selesaikan perjalanan':'Selesai'}</button>
+ <div class="quick" style="margin-top:10px">
+  <button onclick="toastMsg('Pesan: Saya segera sampai')">Saya segera sampai</button>
+  <button onclick="toastMsg('Pesan: Saya sudah di titik jemput')">Saya sudah di titik jemput</button>
+  <button onclick="toastMsg('Telepon customer • prototype')">📞 Telepon</button>
+ </div>
+ <button class="btn secondary" onclick="openExternalNav()">🧭 Buka navigasi</button>
+ <button class="btn danger" onclick="cancelActiveOrder()">Batalkan order</button>`;
+}
+function nextTripStep(){
+ if(!order)return;
+ if(tripStep===1){tripStep=2;order.status='arrived';toastMsg('Sudah tiba di pickup 📍')}
+ else if(tripStep===2){tripStep=3;order.status='on_trip';toastMsg('Perjalanan dimulai 🛵')}
+ else if(tripStep===3){tripStep=4;order.status='completed';finishTrip();return}
+ saveState();renderActiveOrder();drawRoute();
+}
+function finishTrip(){
+ const done={...order,completedAt:Date.now()};tripCount++;earnings+=order.fare;history.unshift(done);saveState();toastMsg('Trip selesai 🎉');clearOrder();renderStats();renderHistory();setTimeout(()=>{if(isOnline)setTimeout(mockIncomingOrder,1800)},500)
+}
+function cancelActiveOrder(){if(!order)return;cancelCounter++;history.unshift({...order,status:'cancelled',completedAt:Date.now()});toastMsg('Order dibatalkan');clearOrder();renderStats();if(isOnline)setTimeout(mockIncomingOrder,2200)}
+function clearOrder(){order=null;tripStep=0;clearOrderMarkers();saveState();renderActiveOrder()}
+function renderOrderMarkers(){
+ if(!map||!order)return;
+ clearOrderMarkers();
+ if(order.pickupCoord)pickupMarker=L.marker([order.pickupCoord[1],order.pickupCoord[0]]).addTo(map).bindPopup('Pickup');
+ if(order.destCoord)destMarker=L.marker([order.destCoord[1],order.destCoord[0]]).addTo(map).bindPopup('Tujuan');
+}
+function clearOrderMarkers(){if(map){if(pickupMarker)map.removeLayer(pickupMarker);if(destMarker)map.removeLayer(destMarker);if(routeLine)map.removeLayer(routeLine)}pickupMarker=destMarker=routeLine=null}
+async function drawRoute(){
+ if(!map||!order)return;
+ const target=order.status==='on_trip'?order.destCoord:order.pickupCoord;
+ const start=driverCoord||order.pickupCoord;
+ try{
+   const u=`https://router.project-osrm.org/route/v1/driving/${start[0]},${start[1]};${target[0]},${target[1]}?overview=full&geometries=geojson`;
+   const r=await fetch(u);const d=await r.json();
+   const coords=d.routes?.[0]?.geometry?.coordinates;
+   if(coords?.length){
+     if(routeLine)map.removeLayer(routeLine);
+     routeLine=L.polyline(coords.map(c=>[c[1],c[0]]),{weight:6,opacity:.8}).addTo(map);
+     map.fitBounds(routeLine.getBounds(),{padding:[35,35]});
+   }
+ }catch(e){
+   if(routeLine)map.removeLayer(routeLine);
+   routeLine=L.polyline([[start[1],start[0]],[target[1],target[0]]],{weight:5,dashArray:'8 8'}).addTo(map);
+ }
+}
+function openExternalNav(){
+ if(!order)return;
+ const target=order.status==='on_trip'?order.destCoord:order.pickupCoord;
+ const url=`https://www.google.com/maps/dir/?api=1&destination=${target[1]},${target[0]}`;
+ window.open(url,'_blank');
+}
+function renderHistory(){
+ const box=$('activityList');
+ if(!history.length){box.innerHTML='<div class="item"><b>Belum ada trip</b><div class="muted">Trip selesai bakal muncul di sini.</div></div>';return}
+ box.innerHTML=history.map(x=>`<div class="item"><div class="row"><b>${x.id}</b><span class="pill">${x.status==='cancelled'?'Batal':money(x.fare)}</span></div><div class="muted" style="margin-top:5px">${x.pickup} → ${x.dest}</div></div>`).join('');
+}
+function renderStats(){
+ $('todayTrip').textContent=tripCount;$('todayEarn').textContent=money(earnings);$('walletEarn').textContent=money(earnings);$('walletTrips').textContent=tripCount;$('cancelCount').textContent=cancelCounter;$('avgFare').textContent=tripCount?money(Math.round(earnings/tripCount)):money(0)
+}
+function saveProfile(){profile={name:$('profileName').value.trim()||'Driver',vehicle:$('profileVehicle').value.trim()||'Motor',plate:$('profilePlate').value.trim()||'-'};saveState();toastMsg('Profil disimpan ✓');renderActiveOrder()}
+function restore(){
+ $('profileName').value=profile.name;$('profileVehicle').value=profile.vehicle;$('profilePlate').value=profile.plate;renderOnline();renderStats();renderHistory();
+ if(isOnline)startGPSWatch();
+ if(order){if(order.status==='incoming')showIncoming();else renderActiveOrder()}
+ else renderActiveOrder();
+}
+window.addEventListener('load',()=>{initMap();restore()});
+</script>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-app.js";
+import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-auth.js";
+import { getDatabase, ref, update, onDisconnect, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyAwK2-2FsM7fViz5esirXNS6ZMurVUOFa4",
+  authDomain: "jenaka.firebaseapp.com",
+  databaseURL: "https://jenaka-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "jenaka",
+  storageBucket: "jenaka.firebasestorage.app",
+  messagingSenderId: "130923495757",
+  appId: "1:130923495757:web:2eda79faf507627e2ab704"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getDatabase(app);
+
+let uid = null;
+let ready = false;
+
+function setUI(ok,msg){
+  const t=document.getElementById("backendStatusText");
+  const p=document.getElementById("backendStatusPill");
+  const b=document.getElementById("backendMapBadge");
+  if(t)t.textContent=msg;
+  if(p)p.textContent=ok?"LIVE":"ERROR";
+  if(b)b.textContent=ok?"📡 Firebase LIVE":"⚠️ Backend error";
+}
+
+async function init(){
+  try{
+    const cred = await signInAnonymously(auth);
+    uid = cred.user.uid;
+
+    const dref = ref(db,`drivers/${uid}`);
+    await update(dref,{
+      online:!!window.jenakaIsOnline,
+      name:window.jenakaProfile?.name||"Driver",
+      vehicle:window.jenakaProfile?.vehicle||"Motor",
+      plate:window.jenakaProfile?.plate||"-",
+      updatedAt:serverTimestamp()
+    });
+
+    await update(ref(db,`users/${uid}`),{role:"driver"});
+
+    await onDisconnect(dref).update({
+      online:false,
+      updatedAt:serverTimestamp()
+    });
+
+    ready=true;
+    setUI(true,`Terhubung • ${uid.slice(0,8)}…`);
+  }catch(e){
+    console.error(e);
+    setUI(false,(e.code||"")+" "+(e.message||e));
+  }
+}
+
+async function setOnline(online){
+  if(!ready||!uid)return;
+  await update(ref(db,`drivers/${uid}`),{
+    online:!!online,
+    updatedAt:serverTimestamp()
+  });
+}
+
+async function publishLocation(loc){
+  if(!ready||!uid)return;
+  await update(ref(db,`drivers/${uid}`),{
+    online:true,
+    lat:Number(loc.lat),
+    lng:Number(loc.lng),
+    accuracy:Number(loc.accuracy||0),
+    heading:loc.heading??null,
+    speed:loc.speed??null,
+    currentLocalOrderId:loc.orderId||null,
+    currentLocalOrderStatus:loc.status||null,
+    updatedAt:serverTimestamp()
+  });
+}
+
+window.JenakaRealtime={setOnline,publishLocation,getUid:()=>uid};
+window.addEventListener("load",init);
+</script>
+
+</body>
+</html>
